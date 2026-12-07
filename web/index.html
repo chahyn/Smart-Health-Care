@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SmartCare — Plateforme Smart Healthcare</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="login" class="login">
+  <form id="loginForm" class="login-card">
+    <div class="brand big"><span class="pulse"></span> Smart<b>Care</b></div>
+    <p class="muted">Hôpital connecté &amp; suivi de santé à domicile</p>
+    <label>Identifiant <input name="username" value="drhaddad" autocomplete="username"></label>
+    <label>Mot de passe <input name="password" type="password" value="medecin123" autocomplete="current-password"></label>
+    <button class="btn primary" type="submit">Se connecter</button>
+    <div id="loginErr" class="err"></div>
+    <div class="demo">
+      Comptes de démonstration :
+      <a href="#" data-u="drhaddad" data-p="medecin123">médecin</a> ·
+      <a href="#" data-u="admin" data-p="admin123">admin</a> ·
+      <a href="#" data-u="ahmed" data-p="patient123">patient</a>
+    </div>
+  </form>
+</div>
+
+<div id="app" class="app hidden">
+  <header class="top">
+    <div class="brand"><span class="pulse"></span> Smart<b>Care</b></div>
+    <nav id="tabs"></nav>
+    <div class="who"><span id="conn" class="dot" title="Flux temps réel"></span><span id="whoami"></span><button class="btn small" id="logout">Quitter</button></div>
+  </header>
+  <div id="alertBar" class="alertbar hidden"></div>
+  <main id="view"></main>
+  <footer class="foot" id="health"></footer>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

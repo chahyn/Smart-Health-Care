@@ -1,0 +1,2 @@
+{ "name": "soap-service", "version": "1.0.0", "main": "src/index.js", "scripts": { "start": "node src/index.js" },
+  "dependencies": { "soap": "^1.1.5" } }

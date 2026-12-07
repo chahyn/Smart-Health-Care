@@ -1,0 +1,123 @@
+"""
+Service 3 — Tableau de Bord Médical & Consolidation de Santé (GraphQL)
+"""
+
+enum NiveauRisque { FAIBLE MOYEN ELEVE CRITIQUE }
+enum Severite { INFO WARNING CRITICAL }
+
+type Patient {
+  id: ID!
+  nom: String!
+  prenom: String!
+  age: Int!
+  sexe: String!
+  service: String!
+  pathologie: String!
+  risque: NiveauRisque!
+  telephone: String
+  "Dernières constantes vitales (les plus récentes d'abord)"
+  constantesVitales(last: Int = 5): [ConstanteVitale!]!
+  "Alertes récentes, filtrables par sévérité"
+  alertes(last: Int = 5, severite: Severite): [Alerte!]!
+  traitementEnCours: [Medicament!]!
+  "Historique de soins paginé, agrégé à la demande"
+  historiqueSoins(limit: Int = 5, offset: Int = 0, type: String): HistoriquePage!
+  fichesIntervention: [FicheIntervention!]!
+}
+
+type ConstanteVitale {
+  horodatage: String!
+  frequenceCardiaque: Int
+  spo2: Int
+  temperature: Float
+  tensionSystolique: Int
+  tensionDiastolique: Int
+  frequenceRespiratoire: Int
+}
+
+type Alerte {
+  id: ID!
+  type: String!
+  severite: Severite!
+  message: String!
+  horodatage: String!
+  traitee: Boolean!
+}
+
+type Medicament {
+  nom: String!
+  dosage: String!
+  frequence: String!
+}
+
+type SoinHistorique {
+  date: String!
+  type: String!
+  description: String!
+  praticien: String!
+}
+
+type HistoriquePage {
+  total: Int!
+  items: [SoinHistorique!]!
+}
+
+type FicheIntervention {
+  id: ID!
+  creeLe: String!
+  patient: Patient!
+  typeAlerte: String!
+  severite: Severite!
+  message: String!
+  valeurs: ConstanteVitale
+  droitsOuverts: Boolean!
+  tauxRemboursement: Int
+  actionType: String!
+  actionReference: String!
+  actionDetail: String
+  statut: String!
+}
+
+type StatRisque { risque: NiveauRisque!, total: Int! }
+type Statistiques {
+  totalPatients: Int!
+  alertesNonTraitees: Int!
+  parRisque: [StatRisque!]!
+}
+
+type Query {
+  patient(id: ID!): Patient
+  "Filtrage dynamique des patients"
+  patients(service: String, pathologie: String, risque: NiveauRisque, recherche: String): [Patient!]!
+  services: [String!]!
+  statistiques: Statistiques!
+  fichesIntervention(limit: Int = 10): [FicheIntervention!]!
+}
+
+input ConstanteInput {
+  frequenceCardiaque: Int
+  spo2: Int
+  temperature: Float
+  tensionSystolique: Int
+  tensionDiastolique: Int
+  frequenceRespiratoire: Int
+}
+
+input FicheInterventionInput {
+  patientId: ID!
+  typeAlerte: String!
+  severite: Severite!
+  message: String!
+  valeurs: ConstanteInput
+  droitsOuverts: Boolean!
+  tauxRemboursement: Int
+  actionType: String!
+  actionReference: String!
+  actionDetail: String
+}
+
+type Mutation {
+  "Crée une fiche d'intervention enrichie ; ajoute l'alerte et les constantes au dossier du patient"
+  creerFicheIntervention(input: FicheInterventionInput!): FicheIntervention!
+  acquitterAlerte(patientId: ID!, alerteId: ID!): Alerte
+}

@@ -1,0 +1,3 @@
+{ "name": "grpc-service", "version": "1.0.0", "main": "src/index.js",
+  "scripts": { "start": "node src/index.js", "sensors": "node src/sensor-simulator.js" },
+  "dependencies": { "@grpc/grpc-js": "^1.11.1", "@grpc/proto-loader": "^0.7.13" } }

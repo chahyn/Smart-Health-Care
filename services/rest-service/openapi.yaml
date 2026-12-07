@@ -1,0 +1,291 @@
+openapi: 3.0.3
+info:
+  title: Portail Patient & Prise de Rendez-vous
+  version: 1.0.0
+  description: Service 2 (REST) de la plateforme Smart Healthcare — gestion des rendez-vous (CRUD), profil patient, prescriptions et dépêche d'ambulance.
+servers:
+  - url: http://localhost:8080/api/rest
+    description: Via l'API Gateway
+  - url: http://localhost:4002
+    description: Accès direct au microservice
+tags:
+  - name: Créneaux
+  - name: Rendez-vous
+  - name: Patients
+  - name: Urgences
+paths:
+  /medecins:
+    get:
+      tags: [Créneaux]
+      summary: Liste des médecins
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Medecin' } }
+  /slots:
+    get:
+      tags: [Créneaux]
+      summary: Créneaux disponibles
+      parameters:
+        - { name: medecinId, in: query, schema: { type: string }, example: M01 }
+        - { name: date, in: query, schema: { type: string, format: date } }
+        - { name: specialite, in: query, schema: { type: string }, example: cardiologie }
+      responses:
+        '200':
+          description: Liste des créneaux libres
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Slot' } }
+  /appointments:
+    get:
+      tags: [Rendez-vous]
+      summary: Lister les rendez-vous
+      parameters:
+        - { name: patientId, in: query, schema: { type: string } }
+        - { name: statut, in: query, schema: { type: string, enum: [CONFIRME, ANNULE] } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Appointment' } }
+    post:
+      tags: [Rendez-vous]
+      summary: Prendre un rendez-vous
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AppointmentCreate' }
+      responses:
+        '201':
+          description: Rendez-vous créé
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Appointment' }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /appointments/urgence:
+    post:
+      tags: [Urgences]
+      summary: Réserver automatiquement le premier créneau d'urgence disponible
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [patientId]
+              properties:
+                patientId: { type: string, example: P001 }
+                motif: { type: string }
+                specialite: { type: string, example: cardiologie }
+      responses:
+        '201':
+          description: Rendez-vous d'urgence créé
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Appointment' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /appointments/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string }, example: RDV-0001 }
+    get:
+      tags: [Rendez-vous]
+      summary: Détail d'un rendez-vous
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Appointment' }
+        '404': { $ref: '#/components/responses/Error' }
+    put:
+      tags: [Rendez-vous]
+      summary: Modifier un rendez-vous (nouveau créneau et/ou motif)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                slotId: { type: string }
+                motif: { type: string }
+      responses:
+        '200':
+          description: Rendez-vous modifié
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Appointment' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [Rendez-vous]
+      summary: Annuler un rendez-vous
+      responses:
+        '204': { description: Annulé }
+        '404': { $ref: '#/components/responses/Error' }
+  /patients/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string }, example: P001 }
+    get:
+      tags: [Patients]
+      summary: Profil patient
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Patient' }
+        '404': { $ref: '#/components/responses/Error' }
+    put:
+      tags: [Patients]
+      summary: Mettre à jour les coordonnées
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                telephone: { type: string }
+                email: { type: string }
+                adresse: { type: string }
+      responses:
+        '200':
+          description: Profil mis à jour
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Patient' }
+        '404': { $ref: '#/components/responses/Error' }
+  /patients/{id}/prescriptions:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string }, example: P001 }
+    get:
+      tags: [Patients]
+      summary: Historique des prescriptions et ordonnances
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Prescription' } }
+        '404': { $ref: '#/components/responses/Error' }
+  /ambulances:
+    get:
+      tags: [Urgences]
+      summary: Ambulances dépêchées
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Ambulance' } }
+    post:
+      tags: [Urgences]
+      summary: Dépêcher une ambulance au domicile du patient
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [patientId]
+              properties:
+                patientId: { type: string, example: P003 }
+                priorite: { type: string, enum: [P1, P2, P3], default: P1 }
+                motif: { type: string }
+      responses:
+        '201':
+          description: Ambulance dépêchée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Ambulance' }
+        '404': { $ref: '#/components/responses/Error' }
+components:
+  responses:
+    Error:
+      description: Erreur
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error: { type: string }
+  schemas:
+    Medecin:
+      type: object
+      properties:
+        id: { type: string, example: M01 }
+        nom: { type: string, example: Dr. Karim Haddad }
+        specialite: { type: string, example: cardiologie }
+    Slot:
+      type: object
+      properties:
+        id: { type: string, example: M01-2026-11-24-09:00 }
+        medecinId: { type: string }
+        medecin: { type: string }
+        specialite: { type: string }
+        date: { type: string, format: date }
+        heure: { type: string, example: '09:30' }
+    AppointmentCreate:
+      type: object
+      required: [patientId, slotId]
+      properties:
+        patientId: { type: string, example: P001 }
+        slotId: { type: string }
+        motif: { type: string }
+    Appointment:
+      type: object
+      properties:
+        id: { type: string, example: RDV-0001 }
+        patientId: { type: string }
+        slotId: { type: string }
+        medecinId: { type: string }
+        medecin: { type: string }
+        date: { type: string, format: date }
+        heure: { type: string }
+        motif: { type: string }
+        urgent: { type: boolean }
+        statut: { type: string, enum: [CONFIRME, ANNULE] }
+        creeLe: { type: string, format: date-time }
+        modifieLe: { type: string, format: date-time }
+    Patient:
+      type: object
+      properties:
+        id: { type: string }
+        nom: { type: string }
+        prenom: { type: string }
+        dateNaissance: { type: string, format: date }
+        telephone: { type: string }
+        email: { type: string }
+        adresse: { type: string }
+        matriculeCNAM: { type: string }
+    Prescription:
+      type: object
+      properties:
+        id: { type: string }
+        date: { type: string, format: date }
+        medecin: { type: string }
+        medicaments:
+          type: array
+          items:
+            type: object
+            properties:
+              nom: { type: string }
+              dosage: { type: string }
+              posologie: { type: string }
+    Ambulance:
+      type: object
+      properties:
+        id: { type: string }
+        patientId: { type: string }
+        adresse: { type: string }
+        priorite: { type: string }
+        motif: { type: string }
+        statut: { type: string }
+        etaMinutes: { type: integer }
+        creeLe: { type: string, format: date-time }

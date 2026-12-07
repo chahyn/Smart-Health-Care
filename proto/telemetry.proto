@@ -1,0 +1,76 @@
+syntax = "proto3";
+
+package smarthealth.telemetry.v1;
+
+// Service de télémétrie médicale et d'alerte urgence temps réel.
+service Telemetry {
+  // Streaming bidirectionnel : le capteur IoT envoie ses mesures en continu,
+  // la centrale répond immédiatement par les alertes détectées.
+  rpc StreamReadings (stream Reading) returns (stream Alert);
+
+  // Server-streaming : abonnement aux alertes (orchestrateur, gateway).
+  rpc SubscribeAlerts (SubscribeRequest) returns (stream Alert);
+
+  // Server-streaming : flux live des mesures (tableau de bord).
+  rpc SubscribeReadings (SubscribeRequest) returns (stream Reading);
+
+  // Unaire : dernière mesure connue d'un patient.
+  rpc GetLatestReading (PatientRef) returns (Reading);
+
+  // Unaire : injection d'une mesure (tests, simulation d'incident).
+  rpc InjectReading (Reading) returns (InjectAck);
+}
+
+enum Severity {
+  SEVERITY_UNSPECIFIED = 0;
+  INFO = 1;
+  WARNING = 2;
+  CRITICAL = 3;
+}
+
+enum AlertType {
+  ALERT_TYPE_UNSPECIFIED = 0;
+  CRISE_CARDIAQUE = 1;
+  TACHYCARDIE = 2;
+  BRADYCARDIE = 3;
+  DETRESSE_RESPIRATOIRE = 4;
+  HYPOXIE = 5;
+  FIEVRE_ELEVEE = 6;
+  CHUTE = 7;
+}
+
+message Reading {
+  string patient_id = 1;
+  string sensor_id = 2;
+  int64 timestamp = 3;          // epoch millisecondes (0 => horodatage serveur)
+  int32 heart_rate = 4;         // bpm
+  int32 spo2 = 5;               // %
+  double temperature = 6;       // °C
+  int32 resp_rate = 7;          // cycles/min
+  int32 systolic = 8;           // mmHg
+  int32 diastolic = 9;          // mmHg
+  bool fall_detected = 10;
+}
+
+message Alert {
+  string id = 1;
+  string patient_id = 2;
+  AlertType type = 3;
+  Severity severity = 4;
+  string message = 5;
+  int64 timestamp = 6;
+  Reading reading = 7;          // mesure à l'origine de l'alerte
+}
+
+message SubscribeRequest {
+  string patient_id = 1;        // vide => tous les patients
+}
+
+message PatientRef {
+  string patient_id = 1;
+}
+
+message InjectAck {
+  bool accepted = 1;
+  int32 alerts_raised = 2;
+}

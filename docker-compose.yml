@@ -1,0 +1,50 @@
+# Plateforme Smart Healthcare — 8 conteneurs
+#   Client web : http://localhost:3000      API Gateway : http://localhost:8080
+services:
+  soap-service:
+    build: { context: ., dockerfile: services/soap-service/Dockerfile }
+    environment:
+      SOAP_PUBLIC_URL: http://soap-service:4001/soap
+
+  rest-service:
+    build: { context: ., dockerfile: services/rest-service/Dockerfile }
+
+  graphql-service:
+    build: { context: ., dockerfile: services/graphql-service/Dockerfile }
+
+  grpc-service:
+    build: { context: ., dockerfile: services/grpc-service/Dockerfile }
+
+  sensors:                       # capteurs IoT virtuels (simple script)
+    build: { context: ., dockerfile: services/grpc-service/Dockerfile }
+    command: ["node", "src/sensor-simulator.js"]
+    environment:
+      GRPC_TARGET: grpc-service:4004
+      ANOMALY_EVERY_S: "90"      # une anomalie spontanée toutes les 90 s (0 = désactivé)
+    depends_on: [grpc-service]
+
+  orchestrator:
+    build: { context: ., dockerfile: services/orchestrator/Dockerfile }
+    environment:
+      SOAP_URL: http://soap-service:4001/soap
+      REST_URL: http://rest-service:4002
+      GRAPHQL_URL: http://graphql-service:4003/graphql
+      GRPC_TARGET: grpc-service:4004
+    depends_on: [soap-service, rest-service, graphql-service, grpc-service]
+
+  gateway:
+    build: { context: ., dockerfile: services/gateway/Dockerfile }
+    ports: ["8080:8080"]
+    environment:
+      JWT_SECRET: change-me-in-production
+      SOAP_URL: http://soap-service:4001
+      REST_URL: http://rest-service:4002
+      GRAPHQL_URL: http://graphql-service:4003
+      ORCHESTRATOR_URL: http://orchestrator:4005
+      GRPC_TARGET: grpc-service:4004
+    depends_on: [soap-service, rest-service, graphql-service, grpc-service, orchestrator]
+
+  web:
+    build: { context: ., dockerfile: web/Dockerfile }
+    ports: ["3000:80"]
+    depends_on: [gateway]
